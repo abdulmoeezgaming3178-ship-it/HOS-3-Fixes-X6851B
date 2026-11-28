@@ -1,0 +1,19 @@
+service vendor.xiaomi.hw.touchfeature /vendor/bin/hw/vendor.xiaomi.hw.touchfeature-service
+    class hal
+    user root
+    group root system
+
+on boot
+    # Round 20: Write fp1 + cc1 BEFORE main_gesture_flag "0" so SetDozeStatus() sees active
+    # gestures and registers Goodix_gsx_gesture cleanly on TRAN_GESTURE_SUSPEND_MODE.
+    write /proc/gesture_function fp1
+    write /proc/main_gesture_function fp1
+    write /proc/gesture_function cc1
+    write /proc/main_gesture_function cc1
+    write /proc/main_gesture_flag "0"
+    start vendor.xiaomi.hw.touchfeature
+
+on property:sys.boot_completed=1
+    write /proc/gesture_function fp1
+    write /proc/main_gesture_function fp1
+    write /proc/main_gesture_flag "0"

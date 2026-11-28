@@ -1,0 +1,2 @@
+on post-fs-data
+    symlink /dev/pn553 /dev/nq-nci

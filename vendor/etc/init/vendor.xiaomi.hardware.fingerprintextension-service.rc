@@ -1,0 +1,11 @@
+on post-fs-data
+    write /proc/gesture_function fp1
+
+on boot
+    write /proc/gesture_function fp1
+
+service vendor.xiaomi.hardware.fingerprintextension-service /vendor/bin/hw/vendor.xiaomi.hardware.fingerprintextension-service
+    class hal
+    user root
+    group root system input
+    capabilities WAKE_ALARM

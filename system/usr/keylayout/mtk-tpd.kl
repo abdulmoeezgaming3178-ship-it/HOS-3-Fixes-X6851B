@@ -1,0 +1,9 @@
+# Infinix X6871 Goodix GT9916 / adaptive-ts (mtk-tpd) key layout
+# Preserves all 7 hardware EV_KEY capabilities on /dev/input/event5 plus 143/183 wake aliases.
+key 116   POWER
+key 143   WAKEUP            WAKE
+key 183   WAKEUP            WAKE
+key 190   WAKEUP            WAKE
+key 195   GOTO
+key 198   WAKEUP            WAKE
+key 251   WAKEUP            WAKE

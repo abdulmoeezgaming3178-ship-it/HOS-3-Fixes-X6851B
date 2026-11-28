@@ -1,0 +1,34 @@
+# Infinix X6871 HyperOS 3 Memory Extension (tran_zram MemFusion 2.2) bridge.
+#
+# Stock X6871 tran_zram.ko binds /data/extm/extm_file as backing_dev0 ("Cold")
+# and runs [zram0_wbd], but five module defaults prevent actual writeback on
+# HyperOS 3 (8 GB / 12 GB SKUs):
+#   1. zram_kernel_wb_actime_limit=86400 blocks wakeups and pages for 24 hours.
+#   2. zram_balance_threshold=26 delays writeback until zRAM exceeds 2.1/3.1 GB.
+#   3. zram_balance_ratio=25 and zram_kernel_wb_count_limit=204800 cap backing
+#      usage at 25% / 800 MB regardless of 4/6/8/12 GB extm_file size.
+#   4. zram_writeback_vmpressure=N waits for Transsion's screen-off framework.
+#   5. zram_writeback_store_enabled=N and zram_writeback_disable_gt4G=1 disable
+#      standard /sys/block/zram0/writeback on >4 GB RAM devices.
+#
+# Enabling MemFusion 2.2 kernel + framework writeback with tuned thresholds
+# allows [zram0_wbd] to offload cold pages (age >= 120s) to /data/extm/extm_file
+# while preserving CPU/IO load throttling and zram_wbd's 90% backing-dev cap.
+
+on property:sys.boot_completed=1 && property:persist.miui.extm.enable=1
+    write /sys/module/tran_zram/parameters/zram_kernel_wb_actime_limit 120
+    write /proc/memfusion/zram_wb_actime_limit 120
+    write /sys/module/tran_zram/parameters/zram_balance_threshold 5
+    write /sys/module/tran_zram/parameters/zram_balance_ratio 60
+    write /sys/module/tran_zram/parameters/zram_kernel_wb_count_limit 3145728
+    write /sys/module/tran_zram/parameters/zram_writeback_vmpressure Y
+    write /sys/module/tran_zram/parameters/zram_writeback_store_enabled Y
+    write /sys/module/tran_zram/parameters/zram_writeback_disable_gt4G 0
+    write /proc/memfusion/swap_write_enable 3
+    write /proc/memfusion/zram_wb_switch 1
+
+on property:sys.boot_completed=1 && property:persist.miui.extm.enable=0
+    write /proc/memfusion/swap_write_enable 0
+    write /proc/memfusion/zram_wb_switch 0
+    write /sys/module/tran_zram/parameters/zram_writeback_vmpressure N
+    write /sys/module/tran_zram/parameters/zram_writeback_store_enabled N
