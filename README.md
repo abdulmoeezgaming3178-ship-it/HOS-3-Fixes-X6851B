@@ -12,7 +12,7 @@ Device-specific fixes, native HAL bridges, binary/DEX patches, SELinux Enforcing
 | Touch / FOD | Goodix GT9916 (`adaptive-ts.ko` / `gt9916_common.ko`), Goodix GW9578 optical under-display FOD (AIDL V3 + `IExSessionV2`) |
 | Audio | Dual FourSemi FS1599N Smart PAs, Android 16 AIDL Audio HAL, Stock Dolby DMS (`vendor.dolby.dms.service`), Stock DTS (`libdtsaudioaidl.so`) |
 | NFC | NXP PN553 / SN1xx (`nfc_i2c`, `/dev/pn553`, AIDL `INfc/default` v2 + `INxpNfc/default` v1) |
-| Base ROM | HyperOS 3 (`Xiaomi/aristotle/missi:16/BP2A.250605.031.A3/OS3.0.6.0.WMFMIXM`, Android 16 / API 36 / VINTF 202504) |
+| Base ROM | HyperOS 3 (`Xiaomi/aristotle/missi:16/BP2A.250605.031.A3/OS3.0.6.0.WMFMIXM`, Android 16 / API 36 / VINTF 202504) (link: https://ximitime.com/hyperos/aristotle/version/OS3.0.6.0.WMFMIXM/) |
 | Stock Vendor Base | `X6871-16.3.0.155SP22(IN009PF001AZ)` |
 
 ## Subsystem Summary
