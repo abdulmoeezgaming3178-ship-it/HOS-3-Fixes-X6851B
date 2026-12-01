@@ -98,7 +98,7 @@
   1. **`vendor/overlay/FrameworkResOverlay/FrameworkResOverlay.apk` (`SHA256: 18291686...`):** Patched `res/xml/power_profile.xml` `battery.capacity` from stock `1000` → **`4600`** mAh (preserving APK Sig Block 42 & 4-byte `resources.arsc` alignment).
   2. **`product/etc/device_features/Infinix-X6851B.xml` (`SHA256: 47177af5...`):** Updated `battery_capacity_typ` from `4520` → **`4600`**.
   3. **`product/etc/build.prop`:** Updated `persist.sys.charge_wattage=45` → **`persist.sys.charge_wattage=100`** so HyperOS Lockscreen, Dynamic Island, and Strong Toast display **`100W MAX`** (with `MiuiSystemUI.apk` already triggering flagship animation at `>= 30W`).
-  4. **`vendor/bin/hw/vendor.xiaomi.hardware.micharge-service` (`SHA256: c0034983...`):** Patched fallback wattage at `VA 0x5bb64` (`file off 0x5ab64`, `mov w8, #0x2d` → `mov w8, #0x64`, `45W -> 100W`) while preserving live `adapter_capacity > 14` passthrough (`csel w8, w9, w8, gt`).
+  4. **`vendor/bin/hw/vendor.xiaomi.hardware.micharge-service` (`SHA256: 2e2e8e2c...`):** Patched all 3 hardcoded `45W` (`#0x2d`) → `100W` (`#0x64`) sites (`VA 0x477b4` worker PE/TFCP `power_max`, `VA 0x4792c` worker `adapter_capacity > 32W` `power_max`, and `VA 0x5bb64` fallback `power_max`) while preserving live `adapter_capacity > 14` passthrough (`csel w8, w9, w8, gt`).
   5. **`product/priv-app/MIUISecurityCenterGlobal/MIUISecurityCenterGlobal.apk` (`SHA256: 5291e726...`) + synced `.dm` (`SHA256: f281d3d1...`):** Reverted X6871's 4 wireless-charging-disable hooks in `classes3.dex` (`0x5597E0`, `0x54A530`, `0x55AFAC`, `0x55D5E4`) so Wireless Charging & Reverse Wireless Charging settings are visible in Settings → Battery alongside the restored `MiuiSystemUI.apk` wireless UI.
 
 ---
