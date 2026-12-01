@@ -100,3 +100,24 @@
   3. **`product/etc/build.prop`:** Updated `persist.sys.charge_wattage=45` → **`persist.sys.charge_wattage=100`** so HyperOS Lockscreen, Dynamic Island, and Strong Toast display **`100W MAX`** (with `MiuiSystemUI.apk` already triggering flagship animation at `>= 30W`).
   4. **`vendor/bin/hw/vendor.xiaomi.hardware.micharge-service` (`SHA256: c0034983...`):** Patched fallback wattage at `VA 0x5bb64` (`file off 0x5ab64`, `mov w8, #0x2d` → `mov w8, #0x64`, `45W -> 100W`) while preserving live `adapter_capacity > 14` passthrough (`csel w8, w9, w8, gt`).
   5. **`product/priv-app/MIUISecurityCenterGlobal/MIUISecurityCenterGlobal.apk` (`SHA256: 5291e726...`) + synced `.dm` (`SHA256: f281d3d1...`):** Reverted X6871's 4 wireless-charging-disable hooks in `classes3.dex` (`0x5597E0`, `0x54A530`, `0x55AFAC`, `0x55D5E4`) so Wireless Charging & Reverse Wireless Charging settings are visible in Settings → Battery alongside the restored `MiuiSystemUI.apk` wireless UI.
+
+---
+
+## 9. AW8692x X-Axis LRA Native AIDL V2 Haptics HAL (`android.hardware.vibrator-service.mediatek`)
+- **Root Cause:** X6851B has an Awinic **AW8692x** X-axis LRA (`i2c-11/0x5a`, calibrated `f0 ≈ 172 Hz`, `vmax = 8500 mV`, `/sys/class/leds/vibrator_single`, 11 preloaded 24 kHz RAM waveforms in `/vendor/firmware/haptic_ram.bin` spanning `5.9–38.1 ms`), but Transsion's stock HAL reported `capabilitiesFlags = 0`, `supportedPrimitives = []`, rejected `setAmplitude()`, and played `65–95 ms` flat ERM-style buzzes.
+- **Native Replacement (`work/re_fixes/haptics/vibrator_x6851b.c` -> `/vendor/bin/hw/android.hardware.vibrator-service.mediatek`, `SHA256: a5ea98cb...`):**
+  - Freestanding ARM64 PIE (`67,160 B`, strictly `libc.so + libdl.so`, silent boot `g_f0_hz = 172.0f`).
+  - Registers VINTF-stable `android.hardware.vibrator.IVibrator/default`, **`android.hardware.vibrator.IVibrator/vibratorfeature`** (required by HyperOS 3 `VibratorManagerServiceImpl.getHal()` whenever `sys.haptic.motor=linear` on vendor API level `< 202504`), and `IVibratorManager/default`, with Xiaomi's `vendor.hardware.vibratorfeature.IVibratorExt` V1 attached to both `IVibrator` instances via `AIBinder_setExtension`.
+  - Declared `<fqname>IVibrator/vibratorfeature</fqname>` in `vendor/etc/vintf/manifest/vibrator-mtk-default.xml` and mapped `android.hardware.vibrator.IVibrator/vibratorfeature u:object_r:hal_vibrator_service:s0` in `vendor/etc/selinux/vendor_service_contexts`.
+  - Drives true hardware-timed one-shot AW8692x RAM snaps using **0-indexed** `seq` (`"0 <wave>"`, `"1 0"`) and `loop` (`"0 0"`, `"1 0"`) in `AW_RAM_MODE` (`activate_mode=1`) so `seq1 loop` is guaranteed cleared from `0x0f` (infinite) to `0x00` (single hardware-braked snap) on every tap, with crisp gain scaling (`0x38..0x80`). Short `on(<= 38 ms)` pulses route to resonant RAM snaps; long `on(> 38 ms)` pulses (calls/alarms) use `AW_RAM_LOOP_MODE` (`activate_mode=5`).
+  - Enabled HyperOS 3 linear-motor haptics & continuous intensity slider in `product/etc/build.prop` (`sys.haptic.motor=linear`, `ro.haptic.vibrate_ex.enabled=true`, `sys.haptic.infinitelevel=true`, `sys.haptic.version=2.0`, crisp `6–18 ms` patterns).
+
+---
+
+## 10. Advanced Textures Smoothness (PowerVR BXM-8-256), MT6855 6+2 Topology & Idle Battery Tuning
+- **Root Causes (Live DSU Profiled):**
+  1. `product/etc/build.prop` carried a 4+4 SoC animator schedule (`big_prime_cores=4-7`, `bigcores=4-6`) on MT6855's 6+2 CPU (`0-5` A55 + `6-7` A78), `vendor.debug.sf.cpupolicy=0` (disabling MTK's 19 tuned SurfaceFlinger uclamp / `power_down_120` knobs), heavy dual-pass `debug.renderengine.blur_algorithm=kawase2` on PowerVR BXM-8-256 GLES, 120 Hz SF durations (`12.3 ms` SF / `11.6 ms` app) exceeding the `8.33 ms` frame budget, and aggressive `persist.sys.speedui_uclamp_min=570` slamming minor UI tasks onto the 2.2 GHz A78 big cores.
+  2. `micharge-worker` (`hal_allocator_default`) logged continuous `avc: denied` audit entries reading charger/battery sysfs nodes.
+- **Fixes Baked (`product/etc/build.prop` + `vendor/etc/selinux/vendor_sepolicy.cil`):**
+  - `debug.renderengine.blur_algorithm=kawase`, `vendor.debug.sf.cpupolicy=1`, `persist.sys.miui_animator_sched.big_prime_cores=6-7`, `persist.sys.miui_animator_sched.bigcores=6-7`, `persist.sys.speedui_uclamp_min=380`, and tightened 120 Hz durations (`7.5 ms` SF / `8.5 ms` GL / `8.0 ms` app).
+  - Added clean `hal_allocator_default` read/search rules for charger/battery sysfs types in `vendor_sepolicy.cil` (`SECILC_RC=0`).
