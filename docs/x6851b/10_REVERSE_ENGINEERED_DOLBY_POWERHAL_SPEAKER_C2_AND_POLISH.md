@@ -90,3 +90,13 @@
 - **Live HyperOS 3 DSU Verification (`work/re_fixes/test_torch_dsu_live.py`, `work/re_fixes/test_torch_e2e_dsu.py`):**
   - `dumpsys media.camera` confirmed `[100]` / `[50]` on all four flash strength tags; `MiuiFlashlightControllerImpl` initialized with `isSupportAndroidFlashlight=true, isAvailable=true`.
   - End-to-end `ACTION_OPERATE_FLASHLIGHT` sweep (`strength=5 -> 25 -> 0`) stepped AW36515 hardware cleanly in `dmesg`: `input=102` (`20 mA`, `reg 6 = 9`) → `input=106` (`60 mA`, `reg 6 = 30`) → `input=0` (`FLASH_IOC_SET_ONOFF(1): 0`, `pin(0) state(0)`, `Unset driver: 0`, `Release: 0`, `AVAILABLE_OFF`) with **0 crashes and 0 SELinux denials**.
+
+---
+
+## 8. Infinix Note 40 Pro+ 5G Hardware Battery & Charging Spec Alignment (`4600 mAh` / `100W` / Wireless + Reverse Wireless)
+- Replaced X6871's `5000 mAh` / `45W` / no-wireless values with exact X6851B (`Infinix Note 40 Pro+ 5G`) hardware parameters via `work/re_fixes/patch_x6851b_4600mah_100w_wireless.py`:
+  1. **`vendor/overlay/FrameworkResOverlay/FrameworkResOverlay.apk` (`SHA256: 18291686...`):** Patched `res/xml/power_profile.xml` `battery.capacity` from stock `1000` → **`4600`** mAh (preserving APK Sig Block 42 & 4-byte `resources.arsc` alignment).
+  2. **`product/etc/device_features/Infinix-X6851B.xml` (`SHA256: 47177af5...`):** Updated `battery_capacity_typ` from `4520` → **`4600`**.
+  3. **`product/etc/build.prop`:** Updated `persist.sys.charge_wattage=45` → **`persist.sys.charge_wattage=100`** so HyperOS Lockscreen, Dynamic Island, and Strong Toast display **`100W MAX`** (with `MiuiSystemUI.apk` already triggering flagship animation at `>= 30W`).
+  4. **`vendor/bin/hw/vendor.xiaomi.hardware.micharge-service` (`SHA256: c0034983...`):** Patched fallback wattage at `VA 0x5bb64` (`file off 0x5ab64`, `mov w8, #0x2d` → `mov w8, #0x64`, `45W -> 100W`) while preserving live `adapter_capacity > 14` passthrough (`csel w8, w9, w8, gt`).
+  5. **`product/priv-app/MIUISecurityCenterGlobal/MIUISecurityCenterGlobal.apk` (`SHA256: 5291e726...`) + synced `.dm` (`SHA256: f281d3d1...`):** Reverted X6871's 4 wireless-charging-disable hooks in `classes3.dex` (`0x5597E0`, `0x54A530`, `0x55AFAC`, `0x55D5E4`) so Wireless Charging & Reverse Wireless Charging settings are visible in Settings → Battery alongside the restored `MiuiSystemUI.apk` wireless UI.
