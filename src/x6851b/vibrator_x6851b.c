@@ -186,6 +186,7 @@ static bool (*p_ABinderProcess_setThreadPoolMaxThreadCount)(uint32_t numThreads)
 #define LOGE(fmt, ...) do { if (p_log_print) p_log_print(ANDROID_LOG_ERROR, TAG, fmt, ##__VA_ARGS__); } while (0)
 
 static const char *const kVibInstance   = "android.hardware.vibrator.IVibrator/default";
+static const char *const kVibFeatInst   = "android.hardware.vibrator.IVibrator/vibratorfeature";
 static const char *const kVibDescriptor = "android.hardware.vibrator.IVibrator";
 static const char *const kVibHash       = "ea8742d6993e1a82917da38b9938e537aa7fcb54";
 
@@ -889,23 +890,34 @@ void _start(void) {
     if (!vib_cls || !mgr_cls || !ext_cls) _exit(2);
 
     g_vib_binder = p_AIBinder_new(vib_cls, NULL);
+    AIBinder *feat_binder = p_AIBinder_new(vib_cls, NULL);
     AIBinder *mgr_binder = p_AIBinder_new(mgr_cls, NULL);
     AIBinder *ext_binder = p_AIBinder_new(ext_cls, NULL);
-    if (!g_vib_binder || !mgr_binder || !ext_binder) _exit(3);
+    AIBinder *ext_binder2 = p_AIBinder_new(ext_cls, NULL);
+    if (!g_vib_binder || !feat_binder || !mgr_binder || !ext_binder || !ext_binder2) _exit(3);
 
     if (p_AIBinder_markVintfStability) {
         p_AIBinder_markVintfStability(g_vib_binder);
+        p_AIBinder_markVintfStability(feat_binder);
         p_AIBinder_markVintfStability(mgr_binder);
         p_AIBinder_markVintfStability(ext_binder);
+        p_AIBinder_markVintfStability(ext_binder2);
     }
     if (p_AIBinder_setExtension) {
         binder_status_t est = p_AIBinder_setExtension(g_vib_binder, ext_binder);
-        LOGI("AIBinder_setExtension(IVibratorExt) -> %d", est);
+        binder_status_t est2 = p_AIBinder_setExtension(feat_binder, ext_binder2);
+        LOGI("AIBinder_setExtension(IVibratorExt) -> default=%d feat=%d", est, est2);
     }
 
     if (p_AServiceManager_addService(g_vib_binder, kVibInstance) != STATUS_OK) {
         LOGE("addService(%s) failed", kVibInstance);
         _exit(4);
+    }
+    binder_status_t fst = p_AServiceManager_addService(feat_binder, kVibFeatInst);
+    if (fst != STATUS_OK) {
+        LOGW("addService(%s) failed: %d (non-fatal)", kVibFeatInst, fst);
+    } else {
+        LOGI("Registered %s", kVibFeatInst);
     }
     if (p_AServiceManager_addService(mgr_binder, kMgrInstance) != STATUS_OK) {
         LOGE("addService(%s) failed", kMgrInstance);
