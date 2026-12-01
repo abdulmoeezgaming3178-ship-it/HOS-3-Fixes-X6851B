@@ -1,14 +1,14 @@
-# Infinix X6871 (64-bit-only MT6895) mediaserver fix:
-# Stock /system_ext/bin/mediahelper launched 32-bit mediaserver32 which crashed
-# with SIGABRT ('gralloc-mapper is missing') on every video/thumbnail decode
-# because X6871 only ships 64-bit /vendor/lib64/hw/mapper.mediatek.so.
-# Run /system/bin/mediaserver64 directly with exact stock service credentials.
+# MIUI ADD: Audio_DecoupledMtk
 on property:init.svc.media=*
     setprop init.svc.mediadrm ${init.svc.media}
 
-service media /system/bin/mediaserver64
+service media /system_ext/bin/mediahelper
     class main
     user media
     group audio camera inet net_bt net_bt_admin net_bw_acct drmrpc mediadrm
     ioprio rt 4
     task_profiles ProcessCapacityHigh HighPerformance
+
+import /system/etc/init/hw/mediaserver.zygote64.rc
+import /system/etc/init/hw/mediaserver.zygote64_32.rc
+# END Audio_DecoupledMtk

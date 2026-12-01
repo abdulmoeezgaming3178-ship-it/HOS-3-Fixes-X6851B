@@ -1,0 +1,145 @@
+# Infinix X6851B (MT6855 / Dimensity 7020) HyperOS 3 battery, thermal, memory, and scheduler tuning.
+# thermal, memory, scheduler, gaming FPS stability, and UFS I/O runtime tuning.
+# Runs from /system_ext/etc/init/ in u:r:init:s0 for clean SELinux Enforcing writes.
+
+on property:ro.persistent_properties.ready=true
+    # Force-override stale persisted /data/property flags across dirty flashes strictly
+    # after load_persist_props_action and BEFORE zygote / SystemUI / Settings / MiuiHome start.
+    setprop persist.sys.mi_shadow_supported false
+    setprop persist.sys.support_window_mishadow false
+    setprop persist.sys.support_view_mishadow false
+    setprop persist.sys.perfdebug.monitor.enable 0
+    setprop persist.sys.prestart.proc false
+    setprop persist.sys.prestart.feedback.enable false
+    setprop persist.sys.gesture_anim_magic_speed 1.0
+    setprop persist.sys.turbosched.local.coreApp.enable false
+    setprop persist.sys.turbosched.local.coreAppTop20.enable false
+    setprop persist.sys.turbosched.enable.coreApp.optimizer false
+    setprop persist.sys.turbosched.enabletop20app false
+    setprop persist.sys.turbosched.enable_v2 false
+    setprop persist.sys.turbosched.local.enable_v2 false
+    setprop persist.sys.turbosched.setstartvip.enable false
+    setprop persist.sys.turbosched.local.viptask.balance.enable false
+    setprop persist.sys.turbosched.local.csprotect.enable 0
+    setprop persist.sys.speedui_boost_start_enable true
+    # Round 20/27/28: Dynamic Island + smooth spring anims enabled (feature.island.debug is Xiaomi's
+    # master DynamicFeatureConfig.FEATURE_DYNAMIC_ISLAND flag — must be true!); keep continuous
+    # icon shader disabled (persist.sys.feature.island.shader=false).
+    setprop persist.sys.feature.island 1
+    setprop persist.sys.feature.island.animation true
+    setprop persist.sys.feature.island.shader false
+    setprop feature.island.debug true
+    # Round 13: Pin HyperOS Folme / parallel animation threads to A78 big/prime cores (4-7)
+    setprop persist.sys.miui_animator_sched.bigcores 6-7
+    setprop persist.sys.miui_animator_sched.big_prime_cores 6-7
+    # Round 13: Enable Xiaomi Sound DSP alongside Dolby Atmos & Stock DTS across dirty flashes
+    # Restore Stock X6871 multi-level Hyper 45W charging tier (triggers init.charger.rc -> chgspeed_ctl "1:3")
+    setprop persist.sys.mutilelvel.charge 3
+    # Cap runtime dex2oat threads to 4 (overrides persisted 6-thread storm on app install/update)
+    setprop persist.dalvik.vm.dex2oat-threads 4
+    setprop dalvik.vm.dex2oat-threads 4
+    setprop dalvik.vm.background-dex2oat-threads 4
+    # Round 10: Disable Xiaomi 24/7 HyperSentinel, Scout, MQS app-launch reporting, FBO defrag,
+    # and Perfetto tracing (eliminates background CPU/RAM/heat overhead & MQSService errors)
+    setprop persist.traced.enable 0
+    setprop persist.sys.sysrqOnAnr_D_state false
+    setprop persist.sys.stability.enable_sentinel_resource_monitor false
+    setprop persist.sys.stability.enable_rss_monitor false
+    setprop persist.sys.stability.enable_process_exit_monitor false
+    setprop persist.sys.stability.enable_thread_monitor false
+    setprop persist.sys.stability.enable_dmabuf_monitor false
+    setprop persist.sys.stability.enable_fd_monitor false
+    setprop persist.sys.stability.enable_slab_monitor false
+    setprop persist.sys.stability.monitor_third_party_app false
+    setprop persist.sys.stability.enable_res_leak_abort false
+    setprop persist.sys.stability.enable_pss_leak_abort false
+    setprop persist.sys.stability.enable_fd_leak_abort false
+    setprop persist.sys.stability.enable_thread_leak_abort false
+    setprop persist.sys.stability.window_monitor.enabled false
+    setprop persist.sys.stability.window_monitor.kill_when_leak false
+    setprop persist.sys.stability.nativehang.enable false
+    setprop persist.sys.stability.nativehangII.enable false
+    setprop persist.sys.stability.nativehangII.resume false
+    setprop persist.sys.stability.report_app_launch.enable false
+    setprop persist.sys.stability.scout.enable false
+    setprop persist.sys.stability.scout.check_frozen false
+    setprop persist.sys.stability.anrclue.enable false
+    setprop persist.sys.stability.miui_fbo_enable false
+    setprop persist.sys.stability.high_load_anr.enabled false
+    setprop persist.sys.stability.rebootreason_check false
+
+on boot
+    # Stop MTK & Xiaomi background debug/telemetry logging daemons (saves CPU, RAM, heat, and disk writes).
+    setprop vendor.connsysfw.exit 1
+    setprop persist.traced.enable 0
+    stop connsyslogger
+    stop mobile_log_d
+    stop emdlogger
+    stop netdiag
+    stop misight
+    stop traced
+    stop traced_probes
+
+on property:vendor.connsys.driver.ready=yes
+    setprop vendor.connsysfw.exit 1
+    stop connsyslogger
+
+on property:sys.boot_completed=1
+    # Ensure MTK & Xiaomi debug/telemetry logging daemons remain stopped after boot completes.
+    setprop persist.traced.enable 0
+    stop connsyslogger
+    stop mobile_log_d
+    stop emdlogger
+    stop netdiag
+    stop misight
+    stop traced
+    stop traced_probes
+
+    # 1. Full Multi-Gen LRU (MGLRU) + 1s thrashing protection.
+    write /sys/kernel/mm/lru_gen/enabled 7
+    write /sys/kernel/mm/lru_gen/min_ttl_ms 1000
+
+    # 2. Balanced VM for 8 GB RAM + zRAM (zero swap readahead waste, lower zRAM compression heat,
+    #    early background dirty flush via SELinux-allowed proc_dirty to prevent gaming I/O stalls).
+    write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/swappiness 60
+    write /proc/sys/vm/dirty_background_ratio 5
+
+    # 3. EAS / sugov_ext uclamp & rate-limit tuning (Round 17 harmonized with vendor init.cgroup.rc):
+    #    15% top-app + 5% foreground floor with latency_sensitive=1 keeps 144 Hz app open/close,
+    #    SystemUI & Control Center butter-smooth without starving foreground transitions, 3.5 ms
+    #    A78 ramp-down prevents mid-frame drops while staying cool, and tight 15%/20% background
+    #    caps preserve battery life & low idle thermals.
+    write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuctl/top-app/cpu.uclamp.min 15
+    write /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuctl/foreground/cpu.uclamp.min 5
+    write /dev/cpuctl/background/cpu.uclamp.max 15
+    write /dev/cpuctl/system-background/cpu.uclamp.max 20
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 256
+    write /sys/devices/system/cpu/cpufreq/policy0/sugov_ext/down_rate_limit_us 2000
+    write /sys/devices/system/cpu/cpufreq/policy6/sugov_ext/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpufreq/policy6/sugov_ext/down_rate_limit_us 3500
+
+    # Ensure persisted Xiaomi continuous perfdebug monitor, MiShadow, telemetry/Scout, and 45W charging tier hold after boot.
+    setprop persist.sys.perfdebug.monitor.enable 0
+    setprop persist.sys.support_window_mishadow false
+    setprop persist.sys.support_view_mishadow false
+    setprop persist.sys.mutilelvel.charge 3
+    setprop persist.sys.feature.island 1
+    setprop persist.sys.feature.island.shader false
+    setprop persist.dalvik.vm.dex2oat-threads 4
+    setprop dalvik.vm.dex2oat-threads 4
+    setprop dalvik.vm.background-dex2oat-threads 4
+    setprop persist.sys.stability.enable_sentinel_resource_monitor false
+    setprop persist.sys.stability.report_app_launch.enable false
+    setprop persist.sys.stability.scout.enable false
+    setprop persist.sys.stability.scout.check_frozen false
+    setprop persist.sys.stability.anrclue.enable false
+    setprop persist.sys.stability.miui_fbo_enable false
+
+    # 4. Disable UFS I/O stats accounting overhead & unnecessary scheduler stats collection.
+    write /sys/block/sda/queue/iostats 0
+    write /sys/block/sdb/queue/iostats 0
+    write /sys/block/sdc/queue/iostats 0
+    write /proc/sys/kernel/sched_schedstats 0

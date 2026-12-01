@@ -1,0 +1,15 @@
+; X6851B Optical FOD Binder & Service Rules
+(allow system_server hal_allocator_default (binder (call transfer)))
+(allow hal_allocator_default system_server (binder (call transfer)))
+(allow hal_allocator_default hal_fingerprint_default (binder (call transfer)))
+(allow hal_fingerprint_default hal_allocator_default (binder (call transfer)))
+(allow hal_allocator_default hwservicemanager (binder (call transfer)))
+(allow hal_allocator_default hwservicemanager_prop (file (read getattr open map)))
+(allow hal_allocator_default hal_fingerprint_hwservice (hwservice_manager (find)))
+(allow hal_allocator_default proc_gesture_function (file (read write open)))
+(allow hal_allocator_default proc_fingerprint_status (file (read write open)))
+
+; X6851B DisplayFeature -> MTK HIDL PQ 2.0 & Backlight Rules
+(allow hal_allocator_default mtk_hal_pq (binder (call transfer)))
+(allow mtk_hal_pq hal_allocator_default (binder (call transfer)))
+(allow hal_allocator_default sysfs_backlight_file (file (read write open getattr)))

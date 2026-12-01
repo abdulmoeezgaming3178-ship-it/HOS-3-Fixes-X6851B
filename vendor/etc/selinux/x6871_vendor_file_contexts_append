@@ -1,9 +1,0 @@
-/vendor/bin/hw/vendor\.xiaomi\.hardware\.fingerprintextension-service u:object_r:hal_allocator_default_exec:s0
-/vendor/bin/hw/vendor\.xiaomi\.hw\.touchfeature-service u:object_r:hal_allocator_default_exec:s0
-/vendor/etc/init/vendor\.xiaomi\.hardware\.fingerprintextension-service\.rc u:object_r:vendor_configs_file:s0
-/vendor/etc/init/vendor\.xiaomi\.hw\.touchfeature\.rc u:object_r:vendor_configs_file:s0
-/vendor/etc/init/vendor\.x6871\.memfusion-compat\.rc u:object_r:vendor_configs_file:s0
-/vendor/etc/init/vendor\.x6871\.nfc-compat\.rc u:object_r:vendor_configs_file:s0
-/vendor/etc/init/vendor\.x6871\.optimize\.rc u:object_r:vendor_configs_file:s0
-/vendor/etc/vintf/manifest/vendor\.xiaomi\.hardware\.fingerprintextension\.xml u:object_r:vendor_configs_file:s0
-/vendor/etc/vintf/manifest/vendor\.xiaomi\.hw\.touchfeature\.xml u:object_r:vendor_configs_file:s0

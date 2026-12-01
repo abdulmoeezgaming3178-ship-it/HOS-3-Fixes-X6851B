@@ -2,6 +2,9 @@
     <hal format="aidl">
         <name>vendor.xiaomi.hardware.fingerprintextension</name>
         <version>1</version>
-        <fqname>IXiaomiFingerprint/default</fqname>
+        <interface>
+            <name>IXiaomiFingerprint</name>
+            <instance>default</instance>
+        </interface>
     </hal>
 </manifest>
