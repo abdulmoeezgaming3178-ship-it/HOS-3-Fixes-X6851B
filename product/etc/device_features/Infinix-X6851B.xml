@@ -248,6 +248,8 @@
     <!--Led light features-->
     <bool name="support_led_light">false</bool>
     <bool name="support_led_color">false</bool>
+    <bool name="support_led_colorful">true</bool>
+    <bool name="support_led_schedule">true</bool>
     <bool name="support_audio_loopback">true</bool>
     <!--whether notification led default value on-->
     <bool name="default_notification_led_on">false</bool>

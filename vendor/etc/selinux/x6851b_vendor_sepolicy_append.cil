@@ -269,4 +269,8 @@
 (allow mnld proc_bootconfig (file (getattr open read)))
 (allow bluetooth zygote (unix_stream_socket (getopt)))
 (allow system_server logd (process (setsched)))
+; X6851B Active Halo AW22127 Enforcing rules
+(allow system_server sysfs_tran_led_file (file (getattr open read write)))
+(allow system_app sysfs_tran_led_file (file (getattr open read write)))
+(genfscon sysfs "/devices/platform/11ed0000.i2c/i2c-0/0-006a/leds/aw22xxx_led/reg" (u object_r sysfs_tran_led_file ((s0) (s0))))
 ; === END X6851B_ENFORCING_RULES ===
