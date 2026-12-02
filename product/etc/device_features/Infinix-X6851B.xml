@@ -237,6 +237,8 @@
     <bool name="support_gesture_wakeup">true</bool>
     <!-- whether support always on -->
     <bool name="support_aod">true</bool>
+    <!-- whether support fullscreen / seamless AOD -->
+    <bool name="support_aod_fullscreen">true</bool>
     <bool name="is_aod_normal_brightness">true</bool>
     <bool name="is_video_screen">true</bool>
     <!-- whether support keycode_goto_dismiss -->
