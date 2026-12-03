@@ -82,7 +82,38 @@ After repacking, `com.android.nfc` was slow to start but recovered with
 `secilc -m -M true -G -N -c 33` compiled with `SECILC_RC=0`; `vendor` was
 repacked and flashed. No remaining NFC `permissive=0` denials.
 
-## 4. Images synced to `hos3`
+## 4. Stock Infinix fingerprint (Play Integrity identity)
+
+All partition fingerprints were changed from the GSI's `Xiaomi/aristotle/missi`
+value to the device's real stock identity:
+
+```
+Infinix/X6851B-OP/Infinix-X6851B:15/AP3A.240905.015.A2/170008:user/release-keys
+```
+
+Applied to `system`, `system_ext`, `product`, `vendor` (`build.prop`) and
+`vendor/odm/etc/build.prop` via
+`src/x6851b/patch_stock_identity_x6851b.py`.
+
+**Important:** the stock security patch `2026-05-01` must NOT be used. A live
+test downgrading `ro.build.version.security_patch` / `ro.vendor.build.security_patch`
+from `2026-08-01` to `2026-05-01` produced:
+
+```
+keystore2: upgrade_keyblob_if_required_with ... Error::Km(INVALID_ARGUMENT)
+vold: keystore2 Keystore createOperation returned service specific error: -38
+vold: Failed to prepare /data/data: Read-only file system
+init: Have been waiting property 'odsign.key.done=1' for 1085769ms
+```
+
+The device hung on the boot logo for ~18 minutes until recovery. The patch was
+reverted to `2026-08-01` in `system` + `vendor`; the device boots cleanly with
+the stock fingerprint. Root hiding is handled without modules via KernelSU
+App Profiles (`umount_modules=true`) for GMS and Play Store, on top of the
+permanent LK Fenrir bootloader spoof (`vbmeta.device_state=locked`,
+`verifiedbootstate=green`).
+
+## 5. Images synced to `hos3`
 All four EROFS images and `SHA256SUMS.txt` in
 `C:\Users\amv31\Downloads\MIO-KITCHEN-PREVIEW-5.0.2-WIN\hos3\` match the
 RomTools `/home/abdul/RomTools/output/` builds.
