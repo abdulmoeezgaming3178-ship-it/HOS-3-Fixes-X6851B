@@ -274,3 +274,8 @@
 (allow system_app sysfs_tran_led_file (file (getattr open read write)))
 (genfscon sysfs "/devices/platform/11ed0000.i2c/i2c-0/0-006a/leds/aw22xxx_led/reg" (u object_r sysfs_tran_led_file ((s0) (s0))))
 ; === END X6851B_ENFORCING_RULES ===
+(allow hal_allocator_default sysfs_aichg_file (file (read write open getattr)))
+(allow hal_allocator_default sysfs_wireless_file (dir (search read open getattr)))
+(allow hal_allocator_default sysfs_wireless_file (file (read write open getattr)))
+(allow hal_allocator_default sysfs_chgspeed_ctl_file (file (read write open getattr)))
+(allow hal_allocator_default sysfs_smart_charging_file (file (read write open getattr)))
