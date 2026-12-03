@@ -279,3 +279,11 @@
 (allow hal_allocator_default sysfs_wireless_file (file (read write open getattr)))
 (allow hal_allocator_default sysfs_chgspeed_ctl_file (file (read write open getattr)))
 (allow hal_allocator_default sysfs_smart_charging_file (file (read write open getattr)))
+
+; X6851B_NFC_ENFORCING - ST21NFC / MI NFC runtime denials
+(allow vendor_init nfc_data_file (dir (getattr)))
+(allow nfc default_android_hwservice (hwservice_manager (find)))
+(allow nfc default_android_service (service_manager (find)))
+(allow hal_nfc_default sysfs_soc (dir (search)))
+(allow hal_nfc_default vendor_default_prop (property_service (set)))
+; === END X6851B_NFC_ENFORCING ===
